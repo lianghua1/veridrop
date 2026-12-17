@@ -107,7 +107,14 @@ class Report:
             issues = r.details.get("issues") or []
             if not issues:
                 return "[dim]协议合规[/dim]"
-            preview = ", ".join(issues[:2])
+            # openai 协议分支的 issues 是 ProtocolIssue.to_dict() 的 dict 列表，
+            # anthropic / gemini 分支是 str 列表；这里两种都要能渲染，否则
+            # ", ".join(dict) 会抛 TypeError 并连带跳过后面的 write_json。
+            preview = ", ".join(
+                (i.get("message") or i.get("code") or "") if isinstance(i, dict)
+                else str(i)
+                for i in issues[:2]
+            )
             more = "" if len(issues) <= 2 else f" (+{len(issues) - 2})"
             return f"[yellow]{preview}{more}[/yellow]"
         if r.name == "message_id":
